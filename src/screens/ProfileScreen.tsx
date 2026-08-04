@@ -1,13 +1,29 @@
+import * as ImagePicker from 'expo-image-picker';
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { CustomButton } from '../components/CustomButton';
 import { CustomInput } from '../components/CustomInput';
 import { ProfileScreenProps } from '../navigation/types';
+import { getAvatarUrl, uploadAvatar } from '../services/avatar';
 import { supabase } from '../services/supabase';
+import { showAlert } from '../utils/showAlert';
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = () => {
   const [email, setEmail] = useState<string>('');
   const [loading, setLoading] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -21,11 +37,63 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = () => {
 
       if (user) {
         setEmail(user.email || 'N/A');
+        setAvatarUrl(getAvatarUrl(user.user_metadata?.avatar_path));
       }
     };
 
     getUserData();
   }, []);
+
+  const handlePickAvatar = async () => {
+    if (Platform.OS !== 'web') {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        showAlert(
+          'Izin Ditolak',
+          'Akses galeri diperlukan untuk memilih foto profil.'
+        );
+        return;
+      }
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+
+    if (result.canceled || !result.assets[0]) return;
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      showAlert('Gagal', 'Sesi login tidak ditemukan. Silakan login ulang.');
+      return;
+    }
+
+    setUploading(true);
+    const { path, error } = await uploadAvatar(user.id, result.assets[0]);
+    setUploading(false);
+
+    if (error) {
+      showAlert('Gagal Upload Foto', error);
+      return;
+    }
+
+    const { error: updateError } = await supabase.auth.updateUser({
+      data: { avatar_path: path },
+    });
+
+    if (updateError) {
+      showAlert('Gagal Simpan Foto', updateError.message);
+      return;
+    }
+
+    setAvatarUrl(getAvatarUrl(path));
+    showAlert('Berhasil', 'Foto profil berhasil diperbarui.');
+  };
 
   const handleLogout = async () => {
     setLoading(true);
@@ -70,11 +138,39 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = () => {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.card}>
-        <View style={styles.avatarContainer}>
-          <Text style={styles.avatarText}>
-            {email ? email.charAt(0).toUpperCase() : 'U'}
-          </Text>
+        <View style={styles.avatarWrapper}>
+          <TouchableOpacity
+            style={styles.avatarContainer}
+            onPress={handlePickAvatar}
+            activeOpacity={0.8}
+            disabled={uploading}
+          >
+            {avatarUrl ? (
+              <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.avatarText}>
+                {email ? email.charAt(0).toUpperCase() : 'U'}
+              </Text>
+            )}
+            {uploading && (
+              <View style={styles.avatarLoading}>
+                <ActivityIndicator size="small" color="#ffffff" />
+              </View>
+            )}
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.avatarBadge}
+            onPress={handlePickAvatar}
+            activeOpacity={0.7}
+            disabled={uploading}
+          >
+            {!uploading && (
+              <Ionicons name="pencil" size={14} color="#4f46e5" />
+            )}
+          </TouchableOpacity>
         </View>
+
+        <Text style={styles.avatarHint}>Ketuk untuk mengganti foto profil</Text>
 
         <Text style={styles.title}>Profil Pengguna</Text>
 
@@ -136,6 +232,11 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 4,
   },
+  avatarWrapper: {
+    width: 80,
+    height: 80,
+    marginBottom: 8,
+  },
   avatarContainer: {
     width: 80,
     height: 80,
@@ -143,12 +244,47 @@ const styles = StyleSheet.create({
     backgroundColor: '#4f46e5',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
   },
   avatarText: {
     color: '#ffffff',
     fontSize: 36,
     fontWeight: '800',
+  },
+  avatarLoading: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarBadge: {
+    position: 'absolute',
+    bottom: -4,
+    right: -4,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#ffffff',
+    borderWidth: 2,
+    borderColor: '#4f46e5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarHint: {
+    fontSize: 13,
+    color: '#6b7280',
+    marginBottom: 16,
+    textAlign: 'center',
+    width: '100%',
   },
   title: {
     fontSize: 22,

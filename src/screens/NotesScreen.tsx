@@ -1,7 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -15,7 +18,9 @@ import {
 } from 'react-native';
 import { CustomButton } from '../components/CustomButton';
 import { NotesScreenProps } from '../navigation/types';
+import { getAvatarUrl } from '../services/avatar';
 import { supabase } from '../services/supabase';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface Note {
   id: string;
@@ -33,8 +38,10 @@ const formatDate = (iso: string) =>
   });
 
 export const NotesScreen: React.FC<NotesScreenProps> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [userId, setUserId] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
   const [loadingNotes, setLoadingNotes] = useState(true);
 
@@ -92,6 +99,20 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({ navigation }) => {
     };
     getUserData();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      const loadAvatar = async () => {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          setAvatarUrl(getAvatarUrl(user.user_metadata?.avatar_path));
+        }
+      };
+      loadAvatar();
+    }, [])
+  );
 
   // ----- Logout logic (reused from ProfileScreen) -----
   const handleLogout = async () => {
@@ -225,13 +246,13 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({ navigation }) => {
             style={styles.iconBtn}
             onPress={() => openEditModal(item)}
           >
-            <Text style={styles.iconBtnTextEdit}>✎</Text>
+            <Ionicons name="create-outline" size={16} color="#777587" />
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.iconBtn}
             onPress={() => openDeleteModal(item.id)}
           >
-            <Text style={styles.iconBtnTextDelete}>🗑</Text>
+            <Ionicons name="trash-outline" size={16} color="#777587" />
           </TouchableOpacity>
         </View>
       </View>
@@ -241,12 +262,21 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({ navigation }) => {
   return (
     <View style={styles.screen}>
       {/* Top App Bar */}
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { paddingTop: insets.top, height: 64 + insets.top },
+        ]}
+      >
         <View style={styles.headerLeft}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {email ? email.charAt(0).toUpperCase() : 'U'}
-            </Text>
+            {avatarUrl ? (
+              <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.avatarText}>
+                {email ? email.charAt(0).toUpperCase() : 'U'}
+              </Text>
+            )}
           </View>
           <View>
             <Text style={styles.helloText}>Hello,</Text>
@@ -260,7 +290,7 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({ navigation }) => {
           style={styles.settingsBtn}
           onPress={() => setMenuVisible(true)}
         >
-          <Text style={styles.settingsIcon}>⚙</Text>
+          <Ionicons name="settings-outline" size={22} color="#4f46e5" />
         </TouchableOpacity>
       </View>
 
@@ -280,7 +310,7 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({ navigation }) => {
               style={styles.dropdownItem}
               onPress={handleGoToProfile}
             >
-              <Text style={styles.dropdownIcon}>👤</Text>
+              <Ionicons name="person-outline" size={16} color="#777587" />
               <Text style={styles.dropdownItemText}>Profile</Text>
             </TouchableOpacity>
             <View style={styles.dropdownDivider} />
@@ -289,7 +319,11 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({ navigation }) => {
               onPress={handleLogout}
               disabled={loggingOut}
             >
-              <Text style={styles.dropdownIcon}>↪</Text>
+              <Ionicons
+                name="log-out-outline"
+                size={16}
+                color="#777587"
+              />
               <Text style={[styles.dropdownItemText, styles.logoutText]}>
                 {loggingOut ? 'Logging out...' : 'Log Out'}
               </Text>
@@ -410,7 +444,7 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({ navigation }) => {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCardSmall}>
-            <Text style={styles.warningIcon}>⚠</Text>
+            <Ionicons name="warning" size={32} color="#ba1a1a" />
             <Text style={styles.sectionTitle}>Hapus Catatan?</Text>
             <Text style={styles.deleteSubtext}>
               Tindakan ini tidak dapat dibatalkan.
@@ -464,6 +498,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#4f46e5',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
   },
   avatarText: {
     color: '#ffffff',
@@ -495,10 +535,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  settingsIcon: {
-    fontSize: 22,
-    color: '#4f46e5',
-  },
   dropdownOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.15)',
@@ -523,11 +559,6 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 12,
     paddingHorizontal: 16,
-  },
-  dropdownIcon: {
-    fontSize: 16,
-    width: 20,
-    textAlign: 'center',
   },
   dropdownItemText: {
     fontSize: 15,
@@ -632,14 +663,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconBtnTextEdit: {
-    fontSize: 15,
-    color: '#777587',
-  },
-  iconBtnTextDelete: {
-    fontSize: 15,
-    color: '#777587',
-  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
@@ -663,11 +686,6 @@ const styles = StyleSheet.create({
     padding: 20,
     alignItems: 'center',
     gap: 6,
-  },
-  warningIcon: {
-    fontSize: 32,
-    color: '#ba1a1a',
-    marginBottom: 4,
   },
   deleteSubtext: {
     fontSize: 14,

@@ -82,13 +82,13 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
 
     if (data?.session) {
       // Automatic login happened via auth state listener
-      Alert.alert('Pendaftaran Berhasil 🎉', 'Selamat datang! Akun Anda berhasil dibuat.');
+      Alert.alert('Pendaftaran Berhasil', 'Selamat datang! Akun Anda berhasil dibuat.');
       return;
     }
 
     if (data?.user) {
       Alert.alert(
-        'Pendaftaran Berhasil 🎉',
+        'Pendaftaran Berhasil',
         'Akun berhasil dibuat di Supabase! Silakan masuk.',
         [
           {
@@ -114,7 +114,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <Text style={styles.appTitle}>Buat Akun Baru ✨</Text>
+          <Text style={styles.appTitle}>Buat Akun Baru</Text>
           <Text style={styles.subtitle}>Daftar untuk membuat catatan pribadi</Text>
         </View>
 
@@ -189,6 +189,8 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 15,
     color: '#6b7280',
+    textAlign: 'center',
+    width: '100%',
   },
   form: {
     width: '100%',

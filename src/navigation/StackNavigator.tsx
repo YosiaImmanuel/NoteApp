@@ -4,9 +4,9 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { LoginScreen } from '../screens/LoginScreen';
+import { RegisterScreen } from '../screens/RegisterScreen';
 import { NotesScreen } from '../screens/NotesScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
-import { RegisterScreen } from '../screens/RegisterScreen';
 import { supabase } from '../services/supabase';
 import { RootStackParamList } from './types';
 
@@ -17,13 +17,11 @@ export const StackNavigator: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Initial session check
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setLoading(false);
     });
 
-    // Listen to authentication state changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -81,7 +79,7 @@ export const StackNavigator: React.FC = () => {
           <Stack.Screen
             name="Register"
             component={RegisterScreen}
-            options={{ title: 'Pendaftaran Akun' }}
+            options={{ headerShown: false }}
           />
         </>
       )}

@@ -58,7 +58,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
         error.message?.toLowerCase().includes('not confirmed')
       ) {
         showAlert(
-          'Email Belum Dikonfirmasi 📧',
+          'Email Belum Dikonfirmasi',
           'Silakan periksa inbox email Anda dan klik link konfirmasi dari Supabase.\n\nAtau jika Anda ingin pengujian instan, matikan opsi "Confirm email" di Supabase Dashboard (Authentication -> Providers -> Email).'
         );
       } else if (
@@ -67,7 +67,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
         error.message?.toLowerCase().includes('incorrect password')
       ) {
         showAlert(
-          'Password Salah 🔒',
+          'Password Salah',
           'Password yang Anda masukkan salah. Silakan coba lagi atau gunakan email yang benar.'
         );
       } else {
@@ -86,7 +86,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <Text style={styles.appTitle}>NoteApp 📝</Text>
+          <Text style={styles.appTitle}>NoteApp</Text>
           <Text style={styles.subtitle}>Masuk ke akun catatan Anda</Text>
         </View>
 
@@ -152,6 +152,8 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 16,
     color: '#6b7280',
+    textAlign: 'center',
+    width: '100%',
   },
   form: {
     width: '100%',
